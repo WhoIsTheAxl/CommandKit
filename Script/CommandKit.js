@@ -1,16 +1,8 @@
 import { system, CommandPermissionLevel } from "@minecraft/server";
 
-/* =========================================================
-   STORAGE
-========================================================= */
-
 const commands = new Map();
 const enums = new Map();
-const prefixes = new Map(); // 👈 NEW
-
-/* =========================================================
-   ARG PARSER
-========================================================= */
+const prefixes = new Map();
 
 function parseValue(type, value, def) {
   if (value === undefined) return def;
@@ -34,19 +26,11 @@ function parseArgs(defs, raw) {
   return out;
 }
 
-/* =========================================================
-   PERMISSION SYSTEM
-========================================================= */
-
 function hasPerm(player, level) {
   if (level === "everyone") return true;
   if (level === "admin") return player.isOp?.() ?? false;
   return true;
 }
-
-/* =========================================================
-   CORE API
-========================================================= */
 
 export const cmd = {
   register(name) {
@@ -102,18 +86,10 @@ export const cmd = {
   }
 };
 
-/* =========================================================
-   ENUMS
-========================================================= */
-
 export function enumType(name, values) {
   enums.set(name, values);
   return name;
 }
-
-/* =========================================================
-   HANDLER BUILDER
-========================================================= */
 
 function buildHandler(name) {
   return async (source, ...rawArgs) => {
@@ -125,13 +101,11 @@ function buildHandler(name) {
       return;
     }
 
-    // middleware
     for (const mw of c.middleware) {
       const ok = mw(player, rawArgs);
       if (ok === false) return;
     }
 
-    // subcommands
     const sub = rawArgs[0];
     if (sub && c.sub.has(sub)) {
       return c.sub.get(sub)(player, rawArgs.slice(1));
@@ -148,15 +122,10 @@ function buildHandler(name) {
   };
 }
 
-/* =========================================================
-   REGISTRATION ENGINE
-========================================================= */
-
 function registerCommandVariants(init, name, c) {
   const p = prefixes.get(name) || {};
   const handler = buildHandler(name);
 
-  // 🔹 CK PREFIX
   if (p.ck) {
     init.customCommandRegistry.registerCommand(
       {
@@ -173,7 +142,6 @@ function registerCommandVariants(init, name, c) {
     );
   }
 
-  // 🔹 CUSTOM PREFIX
   if (typeof p.custom === "string") {
     init.customCommandRegistry.registerCommand(
       {
@@ -190,7 +158,6 @@ function registerCommandVariants(init, name, c) {
     );
   }
 
-  // 🔹 NO PREFIX (VANILLA STYLE)
   if (p.none) {
     init.customCommandRegistry.registerCommand(
       {
@@ -208,18 +175,12 @@ function registerCommandVariants(init, name, c) {
   }
 }
 
-/* =========================================================
-   BOOTSTRAP
-========================================================= */
-
 system.beforeEvents.startup.subscribe((init) => {
 
-  // register enums
   for (const [name, values] of enums) {
     init.customCommandRegistry.registerEnum("ck:" + name, values);
   }
 
-  // register commands
   for (const [name, c] of commands) {
     registerCommandVariants(init, name, c);
   }
